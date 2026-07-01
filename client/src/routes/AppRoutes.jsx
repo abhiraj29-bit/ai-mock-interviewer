@@ -6,6 +6,7 @@ import InterviewPage from "../pages/InterviewPage";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
 import ReportPage from "../pages/ReportPage";
+import ResumeParserPage from "../pages/ResumeParserPage";
 import StartInterviewPage from "../pages/StartInterviewPage";
 
 const AppRoutes = () => (
@@ -20,6 +21,7 @@ const AppRoutes = () => (
       <Route path="/interview/:id" element={<InterviewPage />} />
       <Route path="/report/:id" element={<ReportPage />} />
       <Route path="/history" element={<HistoryPage />} />
+      <Route path="/resume-parser" element={<ResumeParserPage />} />
     </Route>
 
     <Route path="*" element={<Navigate to="/dashboard" replace />} />
@@ -27,4 +29,3 @@ const AppRoutes = () => (
 );
 
 export default AppRoutes;
-

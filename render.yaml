@@ -25,7 +25,17 @@ services:
       - key: GEMINI_BASE_URL
         value: https://generativelanguage.googleapis.com/v1beta
       - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+        value: gemini-2.5-flash-lite
+      - key: GEMINI_FALLBACK_MODELS
+        value: gemini-2.5-flash-lite,gemini-3.5-flash
+      - key: EXECUTION_PROVIDER
+        value: judge0
+      - key: JUDGE0_API_URL
+        value: https://judge0-ce.p.rapidapi.com
+      - key: JUDGE0_API_KEY
+        sync: false
+      - key: JUDGE0_API_HOST
+        value: judge0-ce.p.rapidapi.com
 
   - type: static
     name: ai-mock-interviewer-client

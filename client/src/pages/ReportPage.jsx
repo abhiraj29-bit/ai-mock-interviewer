@@ -5,6 +5,7 @@ import Layout from "../components/Layout";
 import LoadingSpinner from "../components/LoadingSpinner";
 import StatCard from "../components/StatCard";
 import { fetchInterviewById } from "../services/interviewService";
+import { getRecordingBlobs } from "../services/recordingStore";
 
 const feedbackList = (title, items, color) => (
   <div className="card-surface p-6">
@@ -20,6 +21,23 @@ const ReportPage = () => {
   const [interview, setInterview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // Build stable blob URLs from the in-memory store once on mount
+  const [recordingUrls, setRecordingUrls] = useState({});
+
+  useEffect(() => {
+    // Convert stored Blobs → object URLs for this render session
+    const blobs = getRecordingBlobs(id);
+    const urls = {};
+    Object.entries(blobs).forEach(([index, blob]) => {
+      urls[index] = URL.createObjectURL(blob);
+    });
+    setRecordingUrls(urls);
+
+    // Cleanup URLs when the report page unmounts
+    return () => {
+      Object.values(urls).forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [id]);
 
   useEffect(() => {
     const loadReport = async () => {
@@ -94,6 +112,16 @@ const ReportPage = () => {
             <p className="mt-4 text-sm text-slate-300">
               <span className="font-semibold text-white">Your answer:</span> {item.answer}
             </p>
+            {recordingUrls[index] ? (
+              <div className="mt-4">
+                <p className="mb-2 text-sm font-semibold text-slate-300">Your video recording</p>
+                <video
+                  controls
+                  src={recordingUrls[index]}
+                  className="w-full max-w-lg rounded-xl bg-black"
+                />
+              </div>
+            ) : null}
             <div className="mt-4 grid gap-4 md:grid-cols-3">
               {feedbackList("Strengths", item.strengths, "text-emerald-300")}
               {feedbackList("Weaknesses", item.weaknesses, "text-amber-300")}

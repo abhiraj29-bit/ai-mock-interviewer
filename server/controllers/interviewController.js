@@ -1,4 +1,5 @@
 const Interview = require("../models/Interview");
+const Resume = require("../models/Resume");
 const AppError = require("../utils/AppError");
 const catchAsync = require("../utils/catchAsync");
 const { generateQuestions, evaluateInterview } = require("../services/interviewService");
@@ -7,7 +8,7 @@ const allowedRoles = ["MERN", "DSA", "Java Backend", "HR"];
 const allowedDifficulties = ["Easy", "Medium", "Hard"];
 
 const startInterview = catchAsync(async (req, res) => {
-  const { role, difficulty } = req.body;
+  const { role, difficulty, useResume = false } = req.body;
 
   if (!allowedRoles.includes(role)) {
     throw new AppError("Invalid role selected.", 400);
@@ -17,10 +18,19 @@ const startInterview = catchAsync(async (req, res) => {
     throw new AppError("Invalid difficulty selected.", 400);
   }
 
+  const latestResume = useResume
+    ? await Resume.findOne({ userId: req.user._id }).sort({ createdAt: -1 })
+    : null;
+
+  if (useResume && !latestResume) {
+    throw new AppError("Please upload and parse a resume before starting a resume-based interview.", 400);
+  }
+
   const interview = await generateQuestions({
     userId: req.user._id,
     role,
     difficulty,
+    resume: latestResume,
   });
 
   res.status(201).json({
@@ -88,4 +98,3 @@ module.exports = {
   getHistory,
   getInterviewById,
 };
-

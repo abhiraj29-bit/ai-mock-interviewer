@@ -23,4 +23,20 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Clear expired/invalid tokens and redirect to login
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem(STORAGE_KEY);
+      // Only redirect if not already on an auth page
+      const path = window.location.pathname;
+      if (path !== "/login" && path !== "/register") {
+        window.location.href = "/login";
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;

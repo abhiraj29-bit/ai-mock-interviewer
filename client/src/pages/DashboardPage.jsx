@@ -15,6 +15,9 @@ const DashboardPage = () => {
           Run realistic interviews, get answer-by-answer AI feedback, and track how your scores improve over time.
         </p>
         <div className="mt-6 flex flex-wrap gap-4">
+          <Link to="/resume-parser" className="button-primary">
+            Parse Resume First
+          </Link>
           <Link to="/start-interview" className="button-primary">
             Start New Interview
           </Link>

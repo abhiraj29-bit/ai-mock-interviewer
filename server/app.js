@@ -2,7 +2,9 @@ const express = require("express");
 const cors = require("cors");
 const morgan = require("morgan");
 const authRoutes = require("./routes/authRoutes");
+const executeRoutes = require("./routes/executeRoutes");
 const interviewRoutes = require("./routes/interviewRoutes");
+const resumeRoutes = require("./routes/resumeRoutes");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 const { env } = require("./config/env");
 
@@ -26,10 +28,11 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/execute", executeRoutes);
 app.use("/api/interview", interviewRoutes);
+app.use("/api/resume", resumeRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
 
 module.exports = app;
-

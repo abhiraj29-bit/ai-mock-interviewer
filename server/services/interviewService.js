@@ -5,10 +5,70 @@ const { generateStructuredResponse } = require("./geminiService");
 
 const dedupeList = (items = []) => [...new Set(items.filter(Boolean))];
 
-const generateQuestions = async ({ userId, role, difficulty }) => {
-  const prompt = buildQuestionPrompt({ role, difficulty });
+const stringifyValue = (value) => {
+  if (!value) {
+    return "";
+  }
+
+  if (typeof value === "string") {
+    return value;
+  }
+
+  return JSON.stringify(value);
+};
+
+const formatDsaQuestion = (question) => {
+  if (typeof question === "string") {
+    return question;
+  }
+
+  if (!question || typeof question !== "object") {
+    return "";
+  }
+
+  const example = question.example || question.examples?.[0] || {};
+
+  return [
+    question.title ? `${question.title}` : "DSA Problem",
+    "",
+    "Problem Statement:",
+    stringifyValue(question.problem_statement || question.problemStatement || question.statement),
+    "",
+    "Input/Output:",
+    stringifyValue(question.input_output_expectation || question.inputOutputExpectation || question.inputOutput),
+    "",
+    "Example:",
+    example.input || example.output
+      ? `Input: ${stringifyValue(example.input)}\nOutput: ${stringifyValue(example.output)}`
+      : stringifyValue(question.example || question.examples),
+    "",
+    "Constraints:",
+    stringifyValue(question.constraints),
+    "",
+    "Implement:",
+    stringifyValue(question.implementation || question.what_to_implement || question.function_signature || question.expected_function),
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
+};
+
+const normalizeQuestion = (question, role) => {
+  if (role === "DSA") {
+    return formatDsaQuestion(question);
+  }
+
+  return typeof question === "string" ? question : stringifyValue(question);
+};
+
+const generateQuestions = async ({ userId, role, difficulty, resume }) => {
+  const prompt = buildQuestionPrompt({ role, difficulty, resume });
   const aiResponse = await generateStructuredResponse(prompt);
-  const questions = Array.isArray(aiResponse.questions) ? aiResponse.questions.slice(0, 5) : [];
+  const questions = Array.isArray(aiResponse.questions)
+    ? aiResponse.questions
+        .slice(0, 5)
+        .map((question) => normalizeQuestion(question, role))
+        .filter(Boolean)
+    : [];
 
   if (questions.length !== 5) {
     throw new AppError("AI did not return exactly 5 questions.", 502);

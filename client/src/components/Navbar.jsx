@@ -32,6 +32,9 @@ const Navbar = () => {
             <NavLink to="/history" className={navLinkClasses}>
               History
             </NavLink>
+            <NavLink to="/resume-parser" className={navLinkClasses}>
+              Resume Parser
+            </NavLink>
             <button type="button" onClick={handleLogout} className="button-secondary">
               Logout
             </button>
@@ -43,4 +46,3 @@ const Navbar = () => {
 };
 
 export default Navbar;
-

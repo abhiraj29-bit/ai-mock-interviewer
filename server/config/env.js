@@ -19,7 +19,11 @@ const env = {
   clientUrl: process.env.CLIENT_URL,
   geminiApiKey: process.env.GEMINI_API_KEY,
   geminiBaseUrl: process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta",
-  geminiModel: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+  geminiModel: process.env.GEMINI_MODEL || "gemini-2.5-flash-lite",
+  geminiFallbackModels: (process.env.GEMINI_FALLBACK_MODELS || "gemini-2.5-flash-lite,gemini-3.5-flash")
+    .split(",")
+    .map((model) => model.trim())
+    .filter(Boolean),
 };
 
 module.exports = { env };

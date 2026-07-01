@@ -1,134 +1,133 @@
 # AI Mock Interviewer
 
-AI Mock Interviewer is a production-ready MERN application that lets users practice role-based interviews, generate AI questions through the Gemini API, submit answers, receive structured evaluation, and review historical reports.
+AI Mock Interviewer is a full-stack MERN application that helps users practice technical and HR interviews with AI-generated questions, answer evaluation, scoring, feedback, and interview history.
+
+The app uses a React frontend, an Express/MongoDB backend, JWT authentication, and the Google Gemini API for question generation and answer evaluation.
+
+## Features
+
+- User registration and login
+- JWT-based protected routes
+- Role-based interview generation
+- Difficulty selection: Easy, Medium, Hard
+- Supported roles: MERN, DSA, Java Backend, HR
+- LeetCode-style DSA question prompts
+- Secure DSA code runner for C++, Java, and Python using a backend proxy
+- AI-powered answer evaluation with score, strengths, weaknesses, and suggestions
+- Overall report with question-wise feedback
+- Interview history with score, role, difficulty, and date
+- Resume parser for PDF, DOCX, and TXT uploads
+- AI-extracted skills, experience, education, projects, suggested roles, and resume improvements
+- Resume-based interviews that personalize questions from the user's parsed resume
+- Render-ready deployment configuration
 
 ## Tech Stack
 
-- Frontend: React, React Router, Axios, Tailwind CSS, Vite
-- Backend: Node.js, Express.js, JWT, bcrypt
-- Database: MongoDB, Mongoose
-- AI: Google Gemini API
-- Deployment: Render-ready with `render.yaml`
+| Layer | Technology |
+| --- | --- |
+| Frontend | React, React Router, Axios, Tailwind CSS, Vite |
+| Backend | Node.js, Express.js |
+| Auth | JWT, bcrypt |
+| Database | MongoDB, Mongoose |
+| AI | Google Gemini API |
+| DSA Code Review | Monaco Editor, Gemini API |
+| Deployment | Render |
 
 ## Project Structure
 
 ```text
 AI Mock Interviewer/
 ├── client/
-│   ├── .env.example
-│   ├── index.html
-│   ├── package.json
-│   ├── postcss.config.js
 │   ├── public/
 │   │   └── _redirects
-│   ├── tailwind.config.js
-│   ├── vite.config.js
-│   └── src/
-│       ├── components/
-│       ├── context/
-│       ├── pages/
-│       ├── routes/
-│       ├── services/
-│       ├── App.jsx
-│       ├── index.css
-│       └── main.jsx
-├── server/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── pages/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
 │   ├── .env.example
-│   ├── app.js
-│   ├── server.js
+│   ├── package.json
+│   ├── tailwind.config.js
+│   └── vite.config.js
+├── server/
 │   ├── config/
 │   ├── controllers/
 │   ├── middleware/
 │   ├── models/
 │   ├── routes/
 │   ├── services/
-│   └── utils/
+│   ├── utils/
+│   ├── .env.example
+│   ├── app.js
+│   ├── package.json
+│   └── server.js
 ├── .gitignore
 ├── package.json
 ├── render.yaml
 └── README.md
 ```
 
-## Backend Modules
+## Pages
 
-### `server/config`
+- `/login` - Login page
+- `/register` - Register page
+- `/dashboard` - User dashboard
+- `/start-interview` - Role and difficulty selection
+- `/interview/:id` - Interview answer page
+- `/report/:id` - AI evaluation report
+- `/history` - Previous interviews
+- `/resume-parser` - Resume upload and parsing page
 
-- `env.js`: Loads and validates required environment variables.
-- `db.js`: Connects the API to MongoDB using Mongoose.
+## Recommended User Flow
 
-### `server/models`
+1. Register or log in.
+2. Upload a resume on `/resume-parser`.
+3. Review the extracted skills, projects, experience, and suggested roles.
+4. Click `Start Resume-Based Interview`.
+5. Select role and difficulty.
+6. Keep `Use latest parsed resume` enabled.
+7. Answer the personalized interview questions.
+8. Review the AI-generated report.
 
-- `User.js`: Stores `name`, `email`, `password`, and `createdAt`.
-- `Interview.js`: Stores user interview sessions, generated questions, submitted answers, evaluation results, score, and final feedback.
+## API Endpoints
 
-### `server/controllers`
+### Authentication
 
-- `authController.js`: Handles register and login logic.
-- `interviewController.js`: Handles start, submit, history, and detailed report retrieval.
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Register a new user |
+| POST | `/api/auth/login` | Login and receive JWT |
 
-### `server/routes`
+### Interview
 
-- `authRoutes.js`: Exposes `POST /api/auth/register` and `POST /api/auth/login`.
-- `interviewRoutes.js`: Exposes protected interview APIs.
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/api/interview/start` | Generate a new interview |
+| POST | `/api/interview/submit` | Submit answers for AI evaluation |
+| GET | `/api/interview/history` | Get logged-in user's interview history |
+| GET | `/api/interview/:id` | Get a specific interview/report |
 
-### `server/middleware`
+### Code Review
 
-- `authMiddleware.js`: Verifies JWT and protects interview routes.
-- `errorMiddleware.js`: Handles not-found and operational errors in a consistent JSON format.
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/api/execute` | Review C++, Java, or Python code with Gemini |
 
-### `server/services`
+### Resume
 
-- `geminiService.js`: Sends prompts to the Gemini API and parses structured JSON responses.
-- `interviewService.js`: Generates questions, evaluates answers, and builds the final report payload.
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/api/resume/upload` | Upload and parse a PDF, DOCX, or TXT resume |
+| GET | `/api/resume/latest` | Get the latest parsed resume |
+| GET | `/api/resume/history` | Get parsed resume history |
 
-### `server/utils`
+## Database Models
 
-- `AppError.js`: Centralized custom error class.
-- `catchAsync.js`: Removes repetitive `try/catch` in async controllers.
-- `jwt.js`: Signs JWTs.
-- `prompts.js`: Keeps AI prompts reusable and isolated.
-- `responseParser.js`: Extracts JSON from AI responses safely.
-
-## Frontend Modules
-
-### `client/src/components`
-
-- `ProtectedRoute.jsx`: Protects authenticated views.
-- `Navbar.jsx`: Main top navigation.
-- `Layout.jsx`: Shared page shell.
-- `AuthForm.jsx`: Reusable auth form for login/register.
-- `QuestionCard.jsx`: Reusable interview answer card.
-- `StatCard.jsx`: Reusable score and KPI display card.
-- `LoadingSpinner.jsx`: Shared loading UI.
-- `EmptyState.jsx`: Shared empty/error state surface.
-
-### `client/src/context`
-
-- `AuthContext.jsx`: Stores auth state in local storage and injects JWT into Axios requests.
-
-### `client/src/services`
-
-- `api.js`: Axios base client.
-- `authService.js`: Register/login API wrappers.
-- `interviewService.js`: Start, submit, history, and report API wrappers.
-
-### `client/src/pages`
-
-- `LoginPage.jsx`: User login UI.
-- `RegisterPage.jsx`: User registration UI.
-- `DashboardPage.jsx`: Entry dashboard after login.
-- `StartInterviewPage.jsx`: Role + difficulty selection screen.
-- `InterviewPage.jsx`: Question answering interface.
-- `ReportPage.jsx`: Overall and question-wise evaluation report.
-- `HistoryPage.jsx`: Previous interviews list.
-
-### `client/src/routes`
-
-- `AppRoutes.jsx`: Application routes using React Router.
-
-## MongoDB Schemas
-
-### User Schema
+### User
 
 ```js
 {
@@ -139,7 +138,7 @@ AI Mock Interviewer/
 }
 ```
 
-### Interview Schema
+### Interview
 
 ```js
 {
@@ -169,47 +168,82 @@ AI Mock Interviewer/
 }
 ```
 
-## API Design
+### Resume
 
-### Authentication
-
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-
-### Interview
-
-- `POST /api/interview/start`
-- `POST /api/interview/submit`
-- `GET /api/interview/history`
-- `GET /api/interview/:id`
-
-## Gemini Integration
-
-The backend calls the Gemini API over HTTPS using a server-side API key.
-
-Question generation prompt shape:
-
-```text
-Generate 5 interview questions for a MERN candidate. Difficulty: Medium.
-Return only valid JSON using this exact shape:
-{"questions":["question 1","question 2","question 3","question 4","question 5"]}
+```js
+{
+  userId: ObjectId,
+  fileName: String,
+  fileType: String,
+  rawText: String,
+  parsedData: {
+    name: String,
+    email: String,
+    phone: String,
+    location: String,
+    summary: String,
+    skills: [String],
+    experience: [
+      {
+        company: String,
+        role: String,
+        duration: String,
+        highlights: [String]
+      }
+    ],
+    education: [
+      {
+        institution: String,
+        degree: String,
+        year: String
+      }
+    ],
+    projects: [
+      {
+        name: String,
+        description: String,
+        technologies: [String]
+      }
+    ],
+    certifications: [String],
+    improvements: [String],
+    suggestedRoles: [String]
+  },
+  createdAt: Date
+}
 ```
 
-Evaluation prompt shape:
+## Getting Started
 
-```text
-Evaluate this interview answer. Role: MERN. Difficulty: Medium.
-Question: Explain React reconciliation.
-Answer: ...
-Return only valid JSON using this exact shape:
-{"score":0,"strengths":[],"weaknesses":[],"suggestions":[]}
+### Prerequisites
+
+- Node.js
+- npm
+- MongoDB local instance or MongoDB Atlas database
+- Gemini API key from Google AI Studio
+
+Get a Gemini API key from:
+
+[https://aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/YOUR_USERNAME/ai-mock-interviewer.git
+cd ai-mock-interviewer
 ```
 
-## Environment Setup
+Install dependencies:
 
-### Server `.env`
+```bash
+npm run install:all
+```
 
-Create `server/.env` from `server/.env.example`:
+## Environment Variables
+
+Create `server/.env`:
 
 ```env
 PORT=5001
@@ -220,56 +254,209 @@ JWT_EXPIRES_IN=7d
 CLIENT_URL=http://localhost:5173
 GEMINI_API_KEY=replace_with_your_gemini_api_key
 GEMINI_BASE_URL=https://generativelanguage.googleapis.com/v1beta
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-2.5-flash-lite
+GEMINI_FALLBACK_MODELS=gemini-2.5-flash-lite,gemini-3.5-flash
 ```
 
-### Client `.env`
-
-Create `client/.env` from `client/.env.example`:
+Create `client/.env`:
 
 ```env
 VITE_API_URL=http://localhost:5001/api
 ```
 
-## Local Run Instructions
+## Run Locally
 
-1. Install dependencies:
+Start MongoDB locally or use MongoDB Atlas.
 
-```bash
-npm run install:all
-```
-
-2. Start MongoDB locally or provide a MongoDB Atlas connection string.
-
-3. Create a Gemini API key in Google AI Studio and add it to `server/.env`.
-
-Official docs:
-- [Gemini text generation](https://ai.google.dev/gemini-api/docs/text-generation)
-- [Gemini structured outputs](https://ai.google.dev/gemini-api/docs/structured-output)
-
-4. Start both apps:
+Run the full app:
 
 ```bash
 npm run dev
 ```
 
-5. Open:
+Open the app:
 
-- Frontend: `http://localhost:5173`
-- Backend: `http://localhost:5001/api/health`
+```text
+Frontend: http://localhost:5173
+Backend health check: http://localhost:5001/api/health
+```
 
-## Render Deployment
+## Gemini Integration
 
-- `client/public/_redirects` ensures React Router routes resolve correctly on direct refresh in Render static hosting.
-- Deploy the backend web service from `server/`.
-- Deploy the frontend as a static site from `client/`.
-- Set environment variables from the examples above.
-- Update `VITE_API_URL` in Render to point to your deployed backend URL plus `/api`.
+The backend sends prompts to Gemini using a server-side API key. The frontend never receives the Gemini key.
 
-## Notes
+The AI services are implemented in:
 
-- The backend uses async/await throughout.
-- JWT protects all interview routes.
-- Errors are returned in a consistent JSON format.
-- Interview history is tied to the authenticated user.
-- AI responses are parsed defensively because LLM output can be noisy.
+```text
+server/services/geminiService.js
+server/services/interviewService.js
+server/services/resumeParserService.js
+```
+
+Question generation returns:
+
+```json
+{
+  "questions": [
+    "question 1",
+    "question 2",
+    "question 3",
+    "question 4",
+    "question 5"
+  ]
+}
+```
+
+Answer evaluation returns:
+
+```json
+{
+  "score": 8,
+  "strengths": ["Clear approach"],
+  "weaknesses": ["Missed edge cases"],
+  "suggestions": ["Discuss time and space complexity"]
+}
+```
+
+Resume parsing returns structured contact details, skills, experience, education, projects, certifications, improvement suggestions, and suggested interview roles.
+
+## DSA Code Review
+
+The DSA interview page includes a Monaco editor for C++, Java, and Python. The frontend posts code only to the Express backend for AI review:
+
+```json
+{
+  "language": "cpp",
+  "question": "Two Sum problem statement...",
+  "code": "#include <iostream>\nint main(){ std::cout << \"Hello\"; }"
+}
+```
+
+The backend sends the question and code to Gemini and returns a review with correctness, complexity, edge cases, issues, suggestions, and a score.
+
+This avoids paid public code execution APIs while still giving useful DSA interview feedback.
+
+## MERN Interview Recording
+
+MERN interviews include an optional webcam and microphone recorder using browser APIs. The recording is kept only in browser memory as a temporary blob URL.
+
+The app does not upload or store interview video. Reloading or closing the page erases the recording.
+
+## Deployment On Render
+
+This repository includes `render.yaml` for Render deployment.
+
+### Backend Service
+
+Use these settings:
+
+```text
+Root Directory: server
+Build Command: npm install
+Start Command: npm start
+```
+
+Set these environment variables in Render:
+
+```env
+NODE_ENV=production
+PORT=10000
+MONGODB_URI=your_mongodb_atlas_connection_string
+JWT_SECRET=your_long_random_secret
+JWT_EXPIRES_IN=7d
+CLIENT_URL=https://your-frontend-url.onrender.com
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_BASE_URL=https://generativelanguage.googleapis.com/v1beta
+GEMINI_MODEL=gemini-2.5-flash-lite
+GEMINI_FALLBACK_MODELS=gemini-2.5-flash-lite,gemini-3.5-flash
+```
+
+### Frontend Static Site
+
+Use these settings:
+
+```text
+Root Directory: client
+Build Command: npm install && npm run build
+Publish Directory: dist
+```
+
+Set this environment variable:
+
+```env
+VITE_API_URL=https://your-backend-url.onrender.com/api
+```
+
+The file `client/public/_redirects` is included so React Router works on page refresh after deployment.
+
+## Push To GitHub
+
+Initialize git if needed:
+
+```bash
+git init
+```
+
+Add and commit files:
+
+```bash
+git add .
+git commit -m "Initial commit"
+```
+
+Create a GitHub repository, then connect it:
+
+```bash
+git remote add origin https://github.com/YOUR_USERNAME/ai-mock-interviewer.git
+git branch -M main
+git push -u origin main
+```
+
+Important: do not commit real `.env` files. This project already ignores `.env` files through `.gitignore`.
+
+## Scripts
+
+Root scripts:
+
+```bash
+npm run install:all
+npm run dev
+npm run build
+npm start
+```
+
+Server scripts:
+
+```bash
+npm run dev --prefix server
+npm start --prefix server
+```
+
+Client scripts:
+
+```bash
+npm run dev --prefix client
+npm run build --prefix client
+npm run preview --prefix client
+```
+
+## Security Notes
+
+- Passwords are hashed with bcrypt.
+- Protected routes require JWT authentication.
+- Gemini API key is stored only on the backend.
+- `.env` files are excluded from git.
+- CORS is configured using `CLIENT_URL`.
+
+## Future Improvements
+
+- Add a dedicated code editor for DSA answers
+- Add language selection for coding interviews
+- Add unit and integration tests
+- Add password reset flow
+- Add pagination for interview history
+- Add richer analytics for score progress
+
+## License
+
+This project is open source and available for learning, portfolio, and extension.
