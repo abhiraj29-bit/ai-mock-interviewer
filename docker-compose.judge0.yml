@@ -1,0 +1,63 @@
+services:
+  server:
+    image: judge0/judge0:1.13.1
+    platform: linux/amd64
+    volumes:
+      - ./judge0.conf:/judge0.conf:ro
+    ports:
+      - "127.0.0.1:2358:2358"
+    environment:
+      - ENABLE_NETWORK=false
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - POSTGRES_HOST=db
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=judge0
+      - POSTGRES_PASSWORD=judge0password
+      - POSTGRES_DB=judge0
+    depends_on:
+      - db
+      - redis
+    restart: always
+
+  workers:
+    image: judge0/judge0:1.13.1
+    platform: linux/amd64
+    command: ["./scripts/workers"]
+    volumes:
+      - ./judge0.conf:/judge0.conf:ro
+    privileged: true
+    environment:
+      - ENABLE_NETWORK=false
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - POSTGRES_HOST=db
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=judge0
+      - POSTGRES_PASSWORD=judge0password
+      - POSTGRES_DB=judge0
+    depends_on:
+      - db
+      - redis
+    restart: always
+
+  db:
+    image: postgres:13-alpine
+    environment:
+      - POSTGRES_USER=judge0
+      - POSTGRES_PASSWORD=judge0password
+      - POSTGRES_DB=judge0
+    volumes:
+      - judge0-db-data:/var/lib/postgresql/data
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - judge0-redis-data:/data
+    restart: always
+
+volumes:
+  judge0-db-data:
+  judge0-redis-data:

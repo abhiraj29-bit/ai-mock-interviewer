@@ -79,7 +79,35 @@ const buildEvaluationPrompt = ({ question, answer, role, difficulty }) =>
     "Score must be an integer from 0 to 10.",
   ].join(" ");
 
+const buildDsaQualitativeReviewPrompt = ({
+  problemTitle,
+  problemDescription,
+  language,
+  sourceCode,
+  verdict,
+  passedCount,
+  totalCount,
+  runtimeMs,
+}) =>
+  [
+    "You are an expert technical interviewer providing qualitative code commentary for a candidate's DSA submission.",
+    "IMPORTANT: Correctness has ALREADY been objectively verified by the execution sandbox and test suite. Do NOT attempt to re-judge correctness or assign a pass/fail grade.",
+    `Problem: ${problemTitle || "DSA Problem"}.`,
+    `Description & Constraints: ${problemDescription || "Not provided."}`,
+    `Language: ${language}.`,
+    `Objective Execution Outcome: Verdict: ${verdict}, Passed: ${passedCount}/${totalCount} test cases, Runtime: ${runtimeMs}ms.`,
+    "Candidate Source Code:",
+    sourceCode || "// No code provided",
+    "Provide constructive, senior-level qualitative feedback focusing on:",
+    "1. Approach: Explain the algorithmic pattern used (e.g., hash map, two pointers, sliding window) and whether it is optimal or brute force.",
+    "2. Time Complexity and Space Complexity in standard Big-O notation.",
+    "3. Code quality: Readability, idiomatic style for the language, naming conventions, and edge-case handling.",
+    "4. Specific suggestions for optimization or clean code practices.",
+    'Return only valid JSON using this exact shape: {"approach":"","timeComplexity":"","spaceComplexity":"","strengths":[],"weaknesses":[],"suggestions":[]}.',
+  ].join("\n");
+
 module.exports = {
   buildQuestionPrompt,
   buildEvaluationPrompt,
+  buildDsaQualitativeReviewPrompt,
 };

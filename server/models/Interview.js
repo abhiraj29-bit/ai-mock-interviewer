@@ -39,12 +39,18 @@ const interviewSchema = new mongoose.Schema(
       required: true,
       enum: ["Easy", "Medium", "Hard"],
     },
+    problemIds: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Problem",
+      },
+    ],
     questions: { // stores the question asked in array of strings
       type: [String], // type is array of strings
       required: true,// compulsory field 
       validate: {
-        validator: (value) => Array.isArray(value) && value.length === 5,
-        message: "Exactly 5 questions are required",
+        validator: (value) => Array.isArray(value) && value.length >= 1 && value.length <= 5,
+        message: "Between 1 and 5 questions are required",
       },
     },
     answers: {// stores the answer given by the user 
@@ -66,6 +72,12 @@ const interviewSchema = new mongoose.Schema(
       weaknesses: [{ type: String }],
       suggestions: [{ type: String }],
       summary: { type: String, default: "" },
+    },
+    durationMinutes: {
+      type: Number,
+      default: 45,
+      min: 5,
+      max: 180,
     },
   },
   {

@@ -5,7 +5,11 @@
   "main": "server.js",
   "scripts": {
     "dev": "nodemon server.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test tests/**/*.test.js",
+    "seed:problems": "node seeds/seedProblems.js",
+    "delete:user": "node scripts/deleteUser.js",
+    "reset:password": "node scripts/resetPassword.js"
   },
   "dependencies": {
     "axios": "^1.7.2",

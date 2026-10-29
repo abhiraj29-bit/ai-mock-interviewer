@@ -1,6 +1,12 @@
 const Interview = require("../models/Interview");
+const Problem = require("../models/Problem");
+const Submission = require("../models/Submission");
 const AppError = require("../utils/AppError");
-const { buildQuestionPrompt, buildEvaluationPrompt } = require("../utils/prompts");
+const {
+  buildQuestionPrompt,
+  buildEvaluationPrompt,
+  buildDsaQualitativeReviewPrompt,
+} = require("../utils/prompts");
 const { generateStructuredResponse } = require("./geminiService");
 
 const dedupeList = (items = []) => [...new Set(items.filter(Boolean))];
@@ -60,7 +66,47 @@ const normalizeQuestion = (question, role) => {
   return typeof question === "string" ? question : stringifyValue(question);
 };
 
-const generateQuestions = async ({ userId, role, difficulty, resume }) => {
+const generateQuestions = async ({ userId, role, difficulty, resume, durationMinutes = 45 }) => {
+  // If DSA role, randomly sample problems matching the difficulty so each interview is fresh
+  if (role === "DSA") {
+    // Randomly sample up to 5 problems of the requested difficulty
+    let problems = await Problem.aggregate([
+      { $match: { difficulty } },
+      { $sample: { size: 5 } },
+    ]);
+
+    // If fewer than 3 problems exist for this specific difficulty, backfill with randomly sampled problems
+    if (!problems || problems.length < 3) {
+      const existingIds = (problems || []).map((p) => p._id);
+      const needed = 5 - (problems ? problems.length : 0);
+      const backfill = await Problem.aggregate([
+        { $match: { _id: { $nin: existingIds } } },
+        { $sample: { size: needed } },
+      ]);
+      problems = [...(problems || []), ...backfill];
+    }
+
+    if (problems && problems.length > 0) {
+      // In-place Fisher-Yates shuffle
+      for (let i = problems.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [problems[i], problems[j]] = [problems[j], problems[i]];
+      }
+
+      const questions = problems.map((p) => p.title);
+      const problemIds = problems.map((p) => p._id);
+
+      return Interview.create({
+        userId,
+        role,
+        difficulty,
+        questions,
+        problemIds,
+        durationMinutes,
+      });
+    }
+  }
+
   const prompt = buildQuestionPrompt({ role, difficulty, resume });
   const aiResponse = await generateStructuredResponse(prompt);
   const questions = Array.isArray(aiResponse.questions)
@@ -79,10 +125,124 @@ const generateQuestions = async ({ userId, role, difficulty, resume }) => {
     role,
     difficulty,
     questions,
+    durationMinutes,
   });
 };
 
 const evaluateInterview = async (interview, answers) => {
+  // Check if DSA interview with real problems
+  if (interview.role === "DSA" && Array.isArray(interview.problemIds) && interview.problemIds.length > 0) {
+    await interview.populate("problemIds");
+
+    const evaluations = [];
+    const normalizedAnswers = [];
+
+    for (let index = 0; index < interview.problemIds.length; index += 1) {
+      const problem = interview.problemIds[index];
+      // Retrieve best submission (Accepted preferred, or highest passedCount, or latest)
+      const submissions = await Submission.find({
+        interviewSessionId: interview._id,
+        problemId: problem._id,
+      }).sort({ passedCount: -1, createdAt: -1 });
+
+      const bestSubmission = submissions[0];
+
+      if (bestSubmission) {
+        normalizedAnswers.push(bestSubmission.sourceCode);
+        const score = Math.round((bestSubmission.passedCount / (bestSubmission.totalCount || 1)) * 10);
+
+        // Request qualitative AI commentary strictly AFTER the objective verdict
+        let qualitative = {
+          approach: "Automated analysis",
+          timeComplexity: "Assessed via runtime execution",
+          spaceComplexity: "Assessed via memory execution",
+          strengths: [`Passed ${bestSubmission.passedCount}/${bestSubmission.totalCount} test cases.`],
+          weaknesses: bestSubmission.verdict !== "Accepted" ? [`Submission received verdict: ${bestSubmission.verdict}`] : [],
+          suggestions: [],
+        };
+
+        try {
+          const aiPrompt = buildDsaQualitativeReviewPrompt({
+            problemTitle: problem.title,
+            problemDescription: problem.description,
+            language: bestSubmission.language,
+            sourceCode: bestSubmission.sourceCode,
+            verdict: bestSubmission.verdict,
+            passedCount: bestSubmission.passedCount,
+            totalCount: bestSubmission.totalCount,
+            runtimeMs: bestSubmission.runtimeMs,
+          });
+          const aiResult = await generateStructuredResponse(aiPrompt);
+          if (aiResult) {
+            qualitative = {
+              approach: aiResult.approach || qualitative.approach,
+              timeComplexity: aiResult.timeComplexity || qualitative.timeComplexity,
+              spaceComplexity: aiResult.spaceComplexity || qualitative.spaceComplexity,
+              strengths: Array.isArray(aiResult.strengths) && aiResult.strengths.length ? aiResult.strengths : qualitative.strengths,
+              weaknesses: Array.isArray(aiResult.weaknesses) ? aiResult.weaknesses : qualitative.weaknesses,
+              suggestions: Array.isArray(aiResult.suggestions) ? aiResult.suggestions : [],
+            };
+          }
+        } catch {
+          // Graceful fallback: do not fail interview evaluation if AI qualitative review encounters rate limit
+        }
+
+        evaluations.push({
+          question: problem.title,
+          answer: bestSubmission.sourceCode,
+          score,
+          verdict: bestSubmission.verdict,
+          passedCount: bestSubmission.passedCount,
+          totalCount: bestSubmission.totalCount,
+          runtimeMs: bestSubmission.runtimeMs,
+          memoryKb: bestSubmission.memoryKb,
+          attemptsCount: submissions.length,
+          strengths: qualitative.strengths,
+          weaknesses: qualitative.weaknesses,
+          suggestions: qualitative.suggestions,
+        });
+      } else {
+        normalizedAnswers.push(answers[index] || "");
+        evaluations.push({
+          question: problem.title,
+          answer: answers[index] || "",
+          score: 0,
+          verdict: "No Submission",
+          passedCount: 0,
+          totalCount: (problem.sampleTestCases?.length || 0) + 1,
+          runtimeMs: 0,
+          memoryKb: 0,
+          attemptsCount: 0,
+          strengths: [],
+          weaknesses: ["No code submitted for this problem."],
+          suggestions: ["Write and submit code to run against the test suite."],
+        });
+      }
+    }
+
+    const totalScore = evaluations.reduce((sum, item) => sum + item.score, 0);
+    const overallScore = Math.round((totalScore / (interview.problemIds.length * 10)) * 100);
+    const fullySolved = evaluations.filter((e) => e.verdict === "Accepted").length;
+
+    const strengths = dedupeList(evaluations.flatMap((item) => item.strengths));
+    const weaknesses = dedupeList(evaluations.flatMap((item) => item.weaknesses));
+    const suggestions = dedupeList(evaluations.flatMap((item) => item.suggestions));
+
+    interview.answers = normalizedAnswers;
+    interview.evaluations = evaluations;
+    interview.score = overallScore;
+    interview.feedback = {
+      strengths,
+      weaknesses,
+      suggestions,
+      summary: `DSA Interview: You solved ${fullySolved} of ${interview.problemIds.length} problems with an overall test case score of ${overallScore}%.`,
+    };
+
+    await interview.save();
+    return interview;
+  }
+
+  // Non-DSA Interview flow (MERN, HR, Java Backend)
   if (!Array.isArray(answers) || answers.length !== interview.questions.length) {
     throw new AppError("Please provide an answer for each question.", 400);
   }

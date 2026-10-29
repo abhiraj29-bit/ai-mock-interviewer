@@ -12,8 +12,9 @@ const StartInterviewPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({
-    role: "MERN",
+    role: "DSA",
     difficulty: "Medium",
+    durationMinutes: 45,
     useResume: Boolean(location.state?.useResume),
   });
   const [latestResume, setLatestResume] = useState(null);
@@ -92,6 +93,50 @@ const StartInterviewPage = () => {
                 </option>
               ))}
             </select>
+          </div>
+
+          {/* Customizable Interview Timer */}
+          <div className="rounded-xl border border-white/10 bg-slate-900/60 p-4">
+            <div className="flex items-center justify-between mb-3">
+              <label className="text-sm font-medium text-slate-200 flex items-center gap-2">
+                <span>⏱️</span> Interview Time Limit
+              </label>
+              <span className="text-xs text-brand-200 font-semibold bg-brand-500/20 border border-brand-500/30 px-2.5 py-1 rounded-full">
+                {form.durationMinutes} Minutes Total
+              </span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2 mb-3">
+              {[15, 30, 45, 60].map((mins) => (
+                <button
+                  key={mins}
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, durationMinutes: mins }))}
+                  className={`rounded-lg py-2 text-xs font-semibold transition ${
+                    Number(form.durationMinutes) === mins
+                      ? "bg-brand-500 text-white shadow-md shadow-brand-500/20"
+                      : "bg-slate-800 text-slate-300 border border-white/10 hover:bg-slate-700"
+                  }`}
+                >
+                  {mins} mins
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2.5 text-xs text-slate-400">
+              <span>Or custom time:</span>
+              <input
+                type="number"
+                name="durationMinutes"
+                min="5"
+                max="180"
+                value={form.durationMinutes}
+                onChange={handleChange}
+                className="input-field w-24 py-1 text-xs font-mono"
+                placeholder="Mins"
+              />
+              <span>minutes (5 to 180). Automatically ends when time expires.</span>
+            </div>
           </div>
 
           <label className="flex items-start gap-3 rounded-xl border border-white/10 bg-slate-900/60 p-4">

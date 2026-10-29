@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import CodeEditor from "../components/CodeEditor";
+import ProblemDescription from "../components/ProblemDescription";
 import InterviewRecorder from "../components/InterviewRecorder";
+import CountdownTimer from "../components/CountdownTimer";
 import Layout from "../components/Layout";
 import LoadingSpinner from "../components/LoadingSpinner";
 import QuestionCard from "../components/QuestionCard";
@@ -162,9 +164,18 @@ const InterviewPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [activeQuestionIndex, setActiveQuestionIndex] = useState(0);
+  const [timeExpired, setTimeExpired] = useState(false);
+  const autoSubmittedRef = useRef(false);
 
   const isDSA = interview?.role === "DSA";
   const isHR = interview?.role === "HR";
+
+  const handleTimeExpired = () => {
+    if (autoSubmittedRef.current || submitting) return;
+    autoSubmittedRef.current = true;
+    setTimeExpired(true);
+    handleSubmit();
+  };
 
   useEffect(() => {
     const loadInterview = async () => {
@@ -197,6 +208,7 @@ const InterviewPage = () => {
   };
 
   const handleSubmit = async (recordings = {}) => {
+    autoSubmittedRef.current = true;
     setSubmitting(true);
     setError("");
     try {
@@ -227,14 +239,37 @@ const InterviewPage = () => {
 
   return (
     <Layout>
-      <section className="card-surface p-8">
-        <p className="text-sm uppercase tracking-wide text-brand-100">
-          {interview.role} • {interview.difficulty}
-        </p>
-        <h1 className="mt-2 text-3xl font-bold text-white">Answer all 5 questions</h1>
-        <p className="mt-2 text-slate-400">
-          Submit once you are done. The backend will evaluate every answer through Gemini.
-        </p>
+      <section className="card-surface p-6 md:p-8">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="text-sm uppercase tracking-wide text-brand-100">
+              {interview.role} • {interview.difficulty}
+            </p>
+            <h1 className="mt-1 text-2xl md:text-3xl font-bold text-white">
+              {isDSA ? "DSA Coding Assessment" : `Answer all ${interview.questions.length} questions`}
+            </h1>
+            <p className="mt-1.5 text-sm text-slate-400">
+              {isDSA
+                ? "Your solutions are compiled and executed against unit test suites. The interview auto-submits when the timer ends."
+                : "Submit once you are done. The backend will evaluate every answer through Gemini."}
+            </p>
+          </div>
+
+          {/* Countdown Timer with Auto-Submit */}
+          <div className="shrink-0">
+            <CountdownTimer
+              createdAt={interview.createdAt}
+              durationMinutes={interview.durationMinutes || 45}
+              onTimeUp={handleTimeExpired}
+            />
+          </div>
+        </div>
+
+        {timeExpired && (
+          <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-300 font-semibold flex items-center gap-2 animate-bounce">
+            <span>⏱️</span> Time has expired! Your interview answers are being automatically submitted...
+          </div>
+        )}
       </section>
 
       <div className="mt-6">
@@ -250,50 +285,70 @@ const InterviewPage = () => {
             error={error}
           />
         ) : isDSA ? (
-          /* ── DSA: code editor layout ── */
-          <section className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-            <div className="card-surface p-5">
-              <div className="flex flex-wrap gap-2">
-                {interview.questions.map((question, index) => (
+          /* ── DSA: real problem description & LeetCode-style code editor ── */
+          <div className="space-y-4">
+            {/* Question Selector Tabs */}
+            <div className="flex flex-wrap items-center gap-2 card-surface p-3">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-2">
+                Problems:
+              </span>
+              {interview.questions.map((question, index) => {
+                const problemObj = interview.problemIds?.[index];
+                const label = problemObj?.title || `Q${index + 1}`;
+                return (
                   <button
-                    key={question}
+                    key={index}
                     type="button"
                     onClick={() => setActiveQuestionIndex(index)}
-                    className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
                       activeQuestionIndex === index
-                        ? "bg-brand-500 text-white"
+                        ? "bg-brand-500 text-white shadow-md shadow-brand-500/20"
                         : "bg-white/10 text-slate-300 hover:bg-white/15"
                     }`}
                   >
-                    Q{index + 1}
+                    {index + 1}. {label}
                   </button>
-                ))}
-              </div>
-
-              <div className="mt-6">
-                <p className="text-sm font-semibold uppercase tracking-wide text-brand-100">
-                  Question {activeQuestionIndex + 1} of {interview.questions.length}
-                </p>
-                <h2 className="mt-3 whitespace-pre-line text-2xl font-bold leading-snug text-white">
-                  {interview.questions[activeQuestionIndex]}
-                </h2>
-                <div className="mt-6 rounded-xl border border-white/10 bg-slate-900/60 p-4 text-sm text-slate-300">
-                  <p className="font-semibold text-white">Answer format</p>
-                  <p className="mt-2">
-                    Write and run your solution on the right. You can switch between questions anytime; code is saved per question until you submit.
-                  </p>
-                </div>
-              </div>
+                );
+              })}
             </div>
 
-            <CodeEditor
-              key={activeQuestionIndex}
-              title={`Solution for Question ${activeQuestionIndex + 1}`}
-              question={interview.questions[activeQuestionIndex]}
-              value={parseCodeAnswer(answers[activeQuestionIndex])}
-              onCodeChange={handleCodeChange}
-            />
-          </section>
+            <section className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+              {/* Problem Description Column */}
+              <ProblemDescription
+                problem={
+                  interview.problemIds?.[activeQuestionIndex] || {
+                    title: interview.questions[activeQuestionIndex],
+                    description: interview.questions[activeQuestionIndex],
+                    difficulty: interview.difficulty,
+                    starterCode: defaultCodeByLanguage,
+                    sampleTestCases: [],
+                  }
+                }
+              />
+
+              {/* Monaco Code Editor Column */}
+              <CodeEditor
+                key={interview.problemIds?.[activeQuestionIndex]?.slug || activeQuestionIndex}
+                problem={
+                  interview.problemIds?.[activeQuestionIndex] || {
+                    slug: `problem-${activeQuestionIndex + 1}`,
+                    title: interview.questions[activeQuestionIndex],
+                    starterCode: defaultCodeByLanguage,
+                    sampleTestCases: [],
+                  }
+                }
+                interviewSessionId={id}
+                onSubmissionSuccess={(sub) => {
+                  if (sub?.submissionId) {
+                    handleAnswerChange(activeQuestionIndex, sub.submissionId);
+                  }
+                }}
+                onCodeChange={(change) => {
+                  handleCodeChange(change);
+                }}
+              />
+            </section>
+          </div>
         ) : (
           /* ── MERN / Java / other: plain text answers, no recorder ── */
           <section className="space-y-4">

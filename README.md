@@ -11,8 +11,12 @@ The app uses a React frontend, an Express/MongoDB backend, JWT authentication, a
 - Role-based interview generation
 - Difficulty selection: Easy, Medium, Hard
 - Supported roles: MERN, DSA, Java Backend, HR
-- LeetCode-style DSA question prompts
-- Secure DSA code runner for C++, Java, and Python using a backend proxy
+- LeetCode-style DSA execution & judging engine powered by self-hosted Judge0 CE in Docker
+- Objective pass/fail verdict (Accepted, Wrong Answer, TLE, MLE, Runtime Error, Compile Error) directly from unit test suites
+- AI-separated evaluation: Gemini is strictly invoked AFTER verdict for qualitative commentary (approach, Big-O complexity, code quality)
+- Monaco Editor with multi-language state caching across C++, Java, Python, and JavaScript
+- Hidden test-case confidentiality: candidate receives only pass/fail counts and failure index, never hidden test data
+- Sliding-window rate limiting on code run and submit endpoints
 - AI-powered answer evaluation with score, strengths, weaknesses, and suggestions
 - Overall report with question-wise feedback
 - Interview history with score, role, difficulty, and date
@@ -439,6 +443,73 @@ npm run dev --prefix client
 npm run build --prefix client
 npm run preview --prefix client
 ```
+
+## DSA Judging Engine Architecture
+
+The DSA assessment flow uses a self-hosted **Judge0 Community Edition (CE)** execution engine running isolated in Docker.
+
+```text
+[ Browser / Monaco Editor ]
+            │  (HTTPS/JSON)
+            ▼
+[ Express Backend (JWT Protected) ]
+      │             │
+      │ (Judge0)    │ (Post-Verdict Only)
+      ▼             ▼
+[ Judge0 Sandbox ] [ Gemini API ]
+  (Redis + Worker)  (Qualitative Commentary)
+```
+
+### 1. Separation of Responsibilities
+- **Objective Correctness:** Handled exclusively by Judge0 CE. User code is compiled and executed against pre-configured test suites. The verdict (`Accepted`, `Wrong Answer`, `Time Limit Exceeded`, `Memory Limit Exceeded`, `Runtime Error`, `Compilation Error`) and score (`passedCount / totalCount`) are computed strictly from real test execution.
+- **AI Commentary:** Gemini is **never** used to decide correctness. It is invoked strictly **after** the verdict is finalized to provide qualitative advice: algorithm approach analysis (e.g., hash table vs. nested loops), Big-O time and space complexity, and idiomatic clean-code suggestions.
+
+### 2. Execution Engine Abstraction
+The backend wraps code execution behind an `executor` service interface (`server/services/executor/`):
+- `judgeSubmission({ sourceCode, language, testCases, checkerType, timeLimitMs, memoryLimitKb })`
+- `executeBatch(sourceCode, language, testCases, limits)`
+- `outputComparator`: normalizes CRLF and whitespace, supporting `trimmed`, `exact`, and `float-tolerance` checkers.
+- `verdictMapper`: translates Judge0 status IDs (1-14) into standard competitive programming verdicts.
+
+### 3. Batch Submissions & Polling Strategy
+- **Why Batch Polling over Callbacks:**
+  1. Callbacks require the Docker container to make an inbound HTTP connection back to the Express host (which creates networking/firewall complications across Mac/Linux/Windows and CI/CD).
+  2. Batch submission (`POST /submissions/batch?base64_encoded=true`) sends all test cases at once.
+  3. A single batch poll (`GET /submissions/batch?tokens=t1,t2,...`) retrieves all results in one round-trip, keeping the backend in control of timeouts, retries, and cleanup.
+
+### 4. Running Judge0 CE Locally
+
+1. Start the Judge0 CE Docker containers (Server, Worker, Redis, Postgres):
+```bash
+docker compose -f docker-compose.judge0.yml up -d
+```
+2. Verify Judge0 is healthy:
+```bash
+curl http://localhost:2358/health
+```
+3. Seed the sample DSA problems (Two Sum, Valid Parentheses, Longest Substring Without Repeating Characters):
+```bash
+cd server
+npm run seed:problems
+```
+4. Run the backend unit tests:
+```bash
+npm test
+```
+
+### 5. Security Decisions
+- **Network Isolation:** Network access is disabled inside the execution sandbox (`ENABLE_NETWORK=false` in `judge0.conf` and `docker-compose.judge0.yml`). Sandboxed code cannot make outbound network requests or access internal services.
+- **No Node Process Execution:** User code is **never** executed inside the Node.js process, nor with `eval`, `Function`, or `child_process`.
+- **Language Whitelist:** Only whitelisted language IDs are accepted (`python`, `javascript`, `cpp`, `java`).
+- **Code Size Limit:** Submissions exceeding 64KB are rejected before reaching the compiler.
+- **Resource Limits:** Enforced via Linux cgroups through Judge0: CPU time limit (2.0s), Wall-clock timeout (5.0s), and Memory limit (128MB).
+- **Hidden Test Case Confidentiality:** The `Problem` model marks `hiddenTestCases` with `select: false`. Neither the API nor database logs ever expose hidden inputs or expected outputs to the client; on failure, only the 1-based test case index is returned.
+- **Rate Limiting:** Sliding-window per-user rate limiters protect the `/api/problems/:slug/run` (20 req/min) and `/api/problems/:slug/submit` (10 req/min) endpoints.
+
+### 6. Known Limitations
+- **Standard I/O Formatting:** Submissions read from `stdin` and print to `stdout`. Candidates must format their output according to the problem statement (e.g. `0 1` for Two Sum).
+- **Docker Host Requirement:** Judge0 CE requires a Linux kernel with cgroups v1 or v2 (or Docker Desktop on macOS/Windows with virtualization enabled).
+- **VM Startup Overhead:** Java (JVM) and Python runtime startup adds a baseline memory footprint (~25-35MB) compared to native C++.
 
 ## Security Notes
 

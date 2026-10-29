@@ -8,7 +8,7 @@ const allowedRoles = ["MERN", "DSA", "Java Backend", "HR"];
 const allowedDifficulties = ["Easy", "Medium", "Hard"];
 
 const startInterview = catchAsync(async (req, res) => {
-  const { role, difficulty, useResume = false } = req.body;
+  const { role, difficulty, useResume = false, durationMinutes = 45 } = req.body;
 
   if (!allowedRoles.includes(role)) {
     throw new AppError("Invalid role selected.", 400);
@@ -17,6 +17,8 @@ const startInterview = catchAsync(async (req, res) => {
   if (!allowedDifficulties.includes(difficulty)) {
     throw new AppError("Invalid difficulty selected.", 400);
   }
+
+  const parsedDuration = Math.max(5, Math.min(180, Number(durationMinutes) || 45));
 
   const latestResume = useResume
     ? await Resume.findOne({ userId: req.user._id }).sort({ createdAt: -1 })
@@ -31,6 +33,7 @@ const startInterview = catchAsync(async (req, res) => {
     role,
     difficulty,
     resume: latestResume,
+    durationMinutes: parsedDuration,
   });
 
   res.status(201).json({
@@ -80,7 +83,7 @@ const getInterviewById = catchAsync(async (req, res) => {
   const interview = await Interview.findOne({
     _id: req.params.id,
     userId: req.user._id,
-  });
+  }).populate("problemIds");
 
   if (!interview) {
     throw new AppError("Interview not found.", 404);
