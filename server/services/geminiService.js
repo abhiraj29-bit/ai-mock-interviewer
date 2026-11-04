@@ -77,10 +77,13 @@ const generateStructuredResponse = async (prompt) => {
   }
 
   if (lastError?.response) {
-    throw new AppError(
-      `Gemini API error: ${lastError.response.data?.error?.message || "The AI service is temporarily unavailable. Please try again."}`,
-      502
-    );
+    const rawMsg = lastError.response.data?.error?.message || "";
+    const isInvalidKey = /API key not valid|key invalid|API_KEY_INVALID/i.test(rawMsg);
+    const message = isInvalidKey
+      ? `Gemini API error: API key not valid. Keys from https://aistudio.google.com/app/apikey start with 'AIzaSy'. Please set a valid key in server/.env.`
+      : `Gemini API error: ${rawMsg || "The AI service is temporarily unavailable. Please try again."}`;
+
+    throw new AppError(message, 502);
   }
 
   throw new AppError(

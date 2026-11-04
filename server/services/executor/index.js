@@ -7,6 +7,7 @@ const {
   mapJudge0StatusToVerdict,
   computeOverallVerdict,
 } = require("./verdictMapper");
+const { wrapWithDriver } = require("./codeWrapper");
 
 const SUPPORTED_LANGUAGES = Object.keys(LANGUAGE_ID_MAP);
 
@@ -134,4 +135,5 @@ module.exports = {
   validateCodeSubmission,
   judgeSubmission,
   executeBatch,
+  wrapWithDriver,
 };

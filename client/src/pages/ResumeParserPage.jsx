@@ -93,7 +93,7 @@ const ResumeParserPage = () => {
     <Layout>
       <section className="card-surface p-8">
         <p className="text-sm uppercase tracking-[0.3em] text-brand-100">Resume Parser</p>
-        <h1 className="mt-3 text-3xl font-bold text-white">Extract resume insights with Gemini</h1>
+        <h1 className="mt-3 text-3xl font-bold text-white">Extract resume insights</h1>
         <p className="mt-3 max-w-2xl text-slate-300">
           Upload a resume to extract contact details, skills, experience, education, projects, target roles, and improvement suggestions.
         </p>

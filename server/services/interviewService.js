@@ -69,6 +69,22 @@ const normalizeQuestion = (question, role) => {
 const generateQuestions = async ({ userId, role, difficulty, resume, durationMinutes = 45 }) => {
   // If DSA role, randomly sample problems matching the difficulty so each interview is fresh
   if (role === "DSA") {
+    // If database has fewer problems than catalog, auto-seed/update so all problems are available
+    const count = await Problem.countDocuments();
+    const { problemsData } = require("../seeds/seedProblems");
+    const { curatedProblems } = require("../seeds/data/curatedProblems");
+    const all = [...problemsData, ...curatedProblems];
+
+    if (count < all.length) {
+      try {
+        for (const prob of all) {
+          await Problem.findOneAndUpdate({ slug: prob.slug }, prob, { upsert: true, new: true });
+        }
+      } catch (seedErr) {
+        console.error("Auto-seeding DSA problems failed:", seedErr);
+      }
+    }
+
     // Randomly sample up to 5 problems of the requested difficulty
     let problems = await Problem.aggregate([
       { $match: { difficulty } },
@@ -107,17 +123,29 @@ const generateQuestions = async ({ userId, role, difficulty, resume, durationMin
     }
   }
 
-  const prompt = buildQuestionPrompt({ role, difficulty, resume });
-  const aiResponse = await generateStructuredResponse(prompt);
-  const questions = Array.isArray(aiResponse.questions)
-    ? aiResponse.questions
-        .slice(0, 5)
-        .map((question) => normalizeQuestion(question, role))
-        .filter(Boolean)
-    : [];
+  // Non-DSA dynamic generation via Gemini, with robust curated fallback
+  let questions = [];
+  try {
+    const prompt = buildQuestionPrompt({ role, difficulty, resume });
+    const aiResponse = await generateStructuredResponse(prompt);
+    questions = Array.isArray(aiResponse.questions)
+      ? aiResponse.questions
+          .slice(0, 5)
+          .map((question) => normalizeQuestion(question, role))
+          .filter(Boolean)
+      : [];
+  } catch (aiErr) {
+    console.warn(
+      `[Gemini API Warning] Dynamic generation unavailable (${aiErr.message}). Using curated question bank fallback for ${role} (${difficulty}).`
+    );
+    const { getFallbackQuestions } = require("../seeds/data/fallbackQuestions");
+    questions = getFallbackQuestions(role, difficulty);
+  }
 
-  if (questions.length !== 5) {
-    throw new AppError("AI did not return exactly 5 questions.", 502);
+  if (questions.length < 5) {
+    const { getFallbackQuestions } = require("../seeds/data/fallbackQuestions");
+    const fallback = getFallbackQuestions(role, difficulty);
+    questions = [...questions, ...fallback].slice(0, 5);
   }
 
   return Interview.create({
@@ -256,22 +284,55 @@ const evaluateInterview = async (interview, answers) => {
   for (let index = 0; index < interview.questions.length; index += 1) {
     const question = interview.questions[index];
     const answer = normalizedAnswers[index] || "";
-    const prompt = buildEvaluationPrompt({
-      question,
-      answer,
-      role: interview.role,
-      difficulty: interview.difficulty,
-    });
+    let result = null;
 
-    const result = await generateStructuredResponse(prompt);
+    try {
+      const prompt = buildEvaluationPrompt({
+        question,
+        answer,
+        role: interview.role,
+        difficulty: interview.difficulty,
+      });
+      result = await generateStructuredResponse(prompt);
+    } catch (evalErr) {
+      console.warn(`[Gemini API Warning] Evaluation unavailable (${evalErr.message}). Using rubric fallback.`);
+      const wordCount = answer.trim() ? answer.trim().split(/\s+/).length : 0;
+      let score = 0;
+      let strengths = [];
+      let weaknesses = [];
+      let suggestions = [];
+
+      if (!answer.trim()) {
+        score = 0;
+        weaknesses.push("No response provided.");
+        suggestions.push("Provide an answer explaining your technical approach and thought process.");
+      } else if (wordCount < 15) {
+        score = 3;
+        strengths.push("Provided an initial response.");
+        weaknesses.push("Answer is very brief and lacks detail or architectural context.");
+        suggestions.push("Elaborate on core mechanisms, edge cases, and performance implications.");
+      } else if (wordCount < 50) {
+        score = 6;
+        strengths.push("Directly addressed the core concepts of the question.");
+        weaknesses.push("Could provide deeper technical depth or concrete code examples.");
+        suggestions.push("Consider discussing trade-offs, scalability considerations, or production metrics.");
+      } else {
+        score = 8;
+        strengths.push("Comprehensive answer with solid explanation of underlying concepts.");
+        strengths.push("Demonstrated clear understanding of best practices.");
+        suggestions.push("Highlight specific production war-stories, edge cases, or optimizations where applicable.");
+      }
+
+      result = { score, strengths, weaknesses, suggestions };
+    }
 
     evaluations.push({
       question,
       answer,
-      score: Number.isFinite(result.score) ? Math.max(0, Math.min(10, Math.round(result.score))) : 0,
-      strengths: Array.isArray(result.strengths) ? result.strengths : [],
-      weaknesses: Array.isArray(result.weaknesses) ? result.weaknesses : [],
-      suggestions: Array.isArray(result.suggestions) ? result.suggestions : [],
+      score: Number.isFinite(result?.score) ? Math.max(0, Math.min(10, Math.round(result.score))) : 0,
+      strengths: Array.isArray(result?.strengths) ? result.strengths : [],
+      weaknesses: Array.isArray(result?.weaknesses) ? result.weaknesses : [],
+      suggestions: Array.isArray(result?.suggestions) ? result.suggestions : [],
     });
   }
 

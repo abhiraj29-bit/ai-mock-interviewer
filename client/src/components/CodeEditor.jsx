@@ -4,10 +4,10 @@ import VerdictBadge from "./VerdictBadge";
 import { runProblemCode, submitProblemCode } from "../services/problemService";
 
 const LANGUAGE_OPTIONS = [
-  { label: "Python (3.8)", value: "python", monacoLanguage: "python" },
-  { label: "JavaScript (Node 12+)", value: "javascript", monacoLanguage: "javascript" },
-  { label: "C++ (GCC 9)", value: "cpp", monacoLanguage: "cpp" },
-  { label: "Java (OpenJDK 13)", value: "java", monacoLanguage: "java" },
+  { label: "C++", value: "cpp", monacoLanguage: "cpp" },
+  { label: "Java", value: "java", monacoLanguage: "java" },
+  { label: "Python", value: "python", monacoLanguage: "python" },
+  { label: "JavaScript", value: "javascript", monacoLanguage: "javascript" },
 ];
 
 const CodeEditor = ({
@@ -16,7 +16,7 @@ const CodeEditor = ({
   onSubmissionSuccess,
   onCodeChange,
 }) => {
-  const [language, setLanguage] = useState("python");
+  const [language, setLanguage] = useState("cpp");
   const [codeByLanguage, setCodeByLanguage] = useState({});
   const [customInput, setCustomInput] = useState("");
   const [activeCaseTab, setActiveCaseTab] = useState(0);
@@ -31,15 +31,13 @@ const CodeEditor = ({
   // Initialize starter codes from problem when problem changes
   useEffect(() => {
     if (!problem?.starterCode) return;
-    setCodeByLanguage((prev) => {
-      const next = { ...prev };
-      LANGUAGE_OPTIONS.forEach((opt) => {
-        if (!next[opt.value] && problem.starterCode[opt.value]) {
-          next[opt.value] = problem.starterCode[opt.value];
-        }
-      });
-      return next;
+    const initialCodes = {};
+    LANGUAGE_OPTIONS.forEach((opt) => {
+      if (problem.starterCode[opt.value]) {
+        initialCodes[opt.value] = problem.starterCode[opt.value];
+      }
     });
+    setCodeByLanguage(initialCodes);
     setRunResult(null);
     setSubmitResult(null);
     setErrorBanner("");
@@ -49,6 +47,15 @@ const CodeEditor = ({
     codeByLanguage[language] !== undefined
       ? codeByLanguage[language]
       : problem?.starterCode?.[language] || "";
+
+  const handleReset = () => {
+    const starter = problem?.starterCode?.[language] || "";
+    setCodeByLanguage((prev) => ({
+      ...prev,
+      [language]: starter,
+    }));
+    onCodeChange?.({ language, code: starter });
+  };
 
   const handleLanguageChange = (e) => {
     const nextLang = e.target.value;
@@ -140,6 +147,14 @@ const CodeEditor = ({
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleReset}
+            className="rounded-lg border border-white/10 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:bg-slate-700 hover:text-white"
+            title="Reset to LeetCode starter signature"
+          >
+            ↺ Reset
+          </button>
           <button
             type="button"
             onClick={handleRun}

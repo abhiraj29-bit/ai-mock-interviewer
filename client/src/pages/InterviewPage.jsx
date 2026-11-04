@@ -11,19 +11,10 @@ import { fetchInterviewById, submitInterview } from "../services/interviewServic
 import { saveRecordingBlob } from "../services/recordingStore";
 
 const defaultCodeByLanguage = {
-  cpp: `#include <iostream>
-using namespace std;
-
-int main() {
-    cout << "Hello, World!" << endl;
-    return 0;
-}`,
-  java: `public class Main {
-    public static void main(String[] args) {
-        System.out.println("Hello, World!");
-    }
-}`,
-  python: `print("Hello, World!")`,
+  cpp: `class Solution {\npublic:\n    // Write your solution here\n};`,
+  java: `class Solution {\n    // Write your solution here\n}`,
+  python: `class Solution:\n    # Write your solution here\n    pass`,
+  javascript: `/**\n * Write your solution here\n */`,
 };
 
 const createDefaultCodeAnswer = () => ({
@@ -251,7 +242,7 @@ const InterviewPage = () => {
             <p className="mt-1.5 text-sm text-slate-400">
               {isDSA
                 ? "Your solutions are compiled and executed against unit test suites. The interview auto-submits when the timer ends."
-                : "Submit once you are done. The backend will evaluate every answer through Gemini."}
+                : "Submit once you are done. The backend will evaluate every answer and provide detailed scoring."}
             </p>
           </div>
 

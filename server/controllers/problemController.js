@@ -2,7 +2,7 @@ const Problem = require("../models/Problem");
 const Submission = require("../models/Submission");
 const AppError = require("../utils/AppError");
 const catchAsync = require("../utils/catchAsync");
-const { judgeSubmission, executeBatch } = require("../services/executor");
+const { judgeSubmission, executeBatch, wrapWithDriver } = require("../services/executor");
 const { compareOutput } = require("../services/executor/outputComparator");
 const { mapJudge0StatusToVerdict, VERDICTS } = require("../services/executor/verdictMapper");
 
@@ -34,9 +34,10 @@ const getProblemBySlug = catchAsync(async (req, res) => {
     throw new AppError(`Problem not found with slug: ${slug}`, 404);
   }
 
-  // Ensure hidden test cases are never present in the response
+  // Ensure hidden test cases and driver codes are never present in the response
   const sanitized = problem.toObject();
   delete sanitized.hiddenTestCases;
+  delete sanitized.driverCode;
 
   res.status(200).json({
     success: true,
@@ -52,7 +53,7 @@ const runCode = catchAsync(async (req, res) => {
   const { slug } = req.params;
   const { language, sourceCode, customInput } = req.body;
 
-  const problem = await Problem.findOne({ slug });
+  const problem = await Problem.findOne({ slug }).select("+driverCode");
   if (!problem) {
     throw new AppError(`Problem not found with slug: ${slug}`, 404);
   }
@@ -82,7 +83,8 @@ const runCode = catchAsync(async (req, res) => {
     memoryLimitKb: problem.memoryLimitKb,
   };
 
-  const rawResults = await executeBatch(sourceCode, language, testCasesToRun, limits);
+  const executableCode = wrapWithDriver(sourceCode, language, problem.driverCode?.[language]);
+  const rawResults = await executeBatch(executableCode, language, testCasesToRun, limits);
 
   let compileOutput = "";
   const results = rawResults.map((raw, idx) => {
@@ -141,8 +143,8 @@ const submitCode = catchAsync(async (req, res) => {
   const { slug } = req.params;
   const { language, sourceCode, interviewSessionId } = req.body;
 
-  // Explicitly select hiddenTestCases for evaluation
-  const problem = await Problem.findOne({ slug }).select("+hiddenTestCases");
+  // Explicitly select hiddenTestCases and driverCode for evaluation
+  const problem = await Problem.findOne({ slug }).select("+hiddenTestCases +driverCode");
   if (!problem) {
     throw new AppError(`Problem not found with slug: ${slug}`, 404);
   }
@@ -159,8 +161,10 @@ const submitCode = catchAsync(async (req, res) => {
     })),
   ];
 
+  const executableCode = wrapWithDriver(sourceCode, language, problem.driverCode?.[language]);
+
   const judging = await judgeSubmission({
-    sourceCode,
+    sourceCode: executableCode,
     language,
     testCases: allTestCases,
     checkerType: problem.checkerType,

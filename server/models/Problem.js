@@ -42,6 +42,16 @@ const problemSchema = new mongoose.Schema(
       python: { type: String, required: true },
       javascript: { type: String, required: true },
     },
+    driverCode: {
+      type: {
+        cpp: { type: String, default: "" },
+        java: { type: String, default: "" },
+        python: { type: String, default: "" },
+        javascript: { type: String, default: "" },
+      },
+      select: false, // Never returned to client by default
+      default: {},
+    },
     timeLimitMs: {
       type: Number,
       default: 2000,

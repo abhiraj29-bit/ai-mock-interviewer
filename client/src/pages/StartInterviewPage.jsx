@@ -64,7 +64,7 @@ const StartInterviewPage = () => {
       <div className="mx-auto max-w-2xl card-surface p-8">
         <h1 className="text-3xl font-bold text-white">Start an AI Interview</h1>
         <p className="mt-2 text-slate-400">
-          Choose your target role and difficulty. Use your parsed resume to make Gemini ask questions around your real skills and projects.
+          Choose your target role and difficulty. Use your parsed resume to tailor questions around your real skills and projects.
         </p>
 
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
