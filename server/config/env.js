@@ -10,6 +10,24 @@ required.forEach((key) => {
   }
 });
 
+const resolveJudge0Url = () => {
+  if (process.env.JUDGE0_URL) {
+    return process.env.JUDGE0_URL.replace(/\/+$/, "");
+  }
+
+  const rapidKey = process.env.JUDGE0_RAPIDAPI_KEY || process.env.JUDGE0_API_KEY || "";
+  if (process.env.JUDGE0_API_URL) {
+    const apiUrl = process.env.JUDGE0_API_URL.replace(/\/+$/, "");
+    if (!/rapidapi\.com/i.test(apiUrl) || rapidKey) {
+      return apiUrl;
+    }
+  }
+
+  return process.env.NODE_ENV === "production"
+    ? "https://ce.judge0.com"
+    : "http://127.0.0.1:2358";
+};
+
 const env = {
   port: process.env.PORT || 5000,
   nodeEnv: process.env.NODE_ENV || "development",
@@ -24,8 +42,10 @@ const env = {
     .split(",")
     .map((model) => model.trim())
     .filter(Boolean),
-  judge0Url: (process.env.JUDGE0_URL || "http://127.0.0.1:2358").replace(/\/+$/, ""),
+  judge0Url: resolveJudge0Url(),
   judge0AuthToken: process.env.JUDGE0_AUTH_TOKEN || "",
+  judge0RapidApiKey: process.env.JUDGE0_RAPIDAPI_KEY || process.env.JUDGE0_API_KEY || "",
+  judge0RapidApiHost: process.env.JUDGE0_RAPIDAPI_HOST || process.env.JUDGE0_API_HOST || "judge0-ce.p.rapidapi.com",
   judge0CpuTimeLimit: Number(process.env.JUDGE0_CPU_TIME_LIMIT) || 2.0,
   judge0WallTimeLimit: Number(process.env.JUDGE0_WALL_TIME_LIMIT) || 5.0,
   judge0MemoryLimitKb: Number(process.env.JUDGE0_MEMORY_LIMIT_KB) || 128000,

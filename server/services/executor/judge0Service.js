@@ -31,6 +31,10 @@ const createJudge0Client = () => {
   if (env.judge0AuthToken) {
     headers["X-Auth-Token"] = env.judge0AuthToken;
   }
+  if (env.judge0RapidApiKey && /rapidapi\.com/i.test(env.judge0Url)) {
+    headers["X-RapidAPI-Key"] = env.judge0RapidApiKey;
+    headers["X-RapidAPI-Host"] = env.judge0RapidApiHost || "judge0-ce.p.rapidapi.com";
+  }
 
   return axios.create({
     baseURL: env.judge0Url,
@@ -91,8 +95,11 @@ const executeBatch = async (sourceCode, language, testCases = [], limits = {}) =
   } catch (error) {
     if (error.isOperational) throw error;
     if (error.code === "ECONNREFUSED" || error.code === "ENOTFOUND") {
+      const isLocal = /127\.0\.0\.1|localhost/i.test(env.judge0Url);
       throw new AppError(
-        "Execution engine (Judge0) is not reachable. Ensure the Judge0 Docker container is running.",
+        isLocal
+          ? "Execution engine (Judge0) is not reachable. Ensure the Judge0 Docker container is running."
+          : `Execution engine (Judge0) is currently unreachable at ${env.judge0Url}.`,
         503
       );
     }
@@ -103,8 +110,8 @@ const executeBatch = async (sourceCode, language, testCases = [], limits = {}) =
   }
 
   // Poll for completion
-  const pollIntervalMs = 400;
-  const maxPollAttempts = 35; // ~14 seconds max
+  const pollIntervalMs = 500;
+  const maxPollAttempts = 45; // ~22.5 seconds max
   const tokenListStr = tokens.join(",");
 
   for (let attempt = 1; attempt <= maxPollAttempts; attempt += 1) {

@@ -28,14 +28,10 @@ services:
         value: gemini-2.5-flash-lite
       - key: GEMINI_FALLBACK_MODELS
         value: gemini-2.5-flash-lite,gemini-3.5-flash
-      - key: EXECUTION_PROVIDER
-        value: judge0
-      - key: JUDGE0_API_URL
-        value: https://judge0-ce.p.rapidapi.com
-      - key: JUDGE0_API_KEY
+      - key: JUDGE0_URL
+        value: https://ce.judge0.com
+      - key: JUDGE0_AUTH_TOKEN
         sync: false
-      - key: JUDGE0_API_HOST
-        value: judge0-ce.p.rapidapi.com
 
   - type: static
     name: ai-mock-interviewer-client
