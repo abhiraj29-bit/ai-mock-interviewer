@@ -1,11 +1,19 @@
+import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { isTokenExpired, useAuth } from "../context/AuthContext";
 
 const ProtectedRoute = () => {
-  const { auth } = useAuth();
+  const { auth, logout } = useAuth();
   const location = useLocation();
+  const expired = !auth?.token || isTokenExpired(auth.token);
 
-  if (!auth?.token) {
+  useEffect(() => {
+    if (auth?.token && expired) {
+      logout();
+    }
+  }, [auth?.token, expired, logout]);
+
+  if (expired) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 

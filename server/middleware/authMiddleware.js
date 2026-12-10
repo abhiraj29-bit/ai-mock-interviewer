@@ -12,7 +12,16 @@ const protect = catchAsync(async (req, res, next) => {
   }
 
   const token = authHeader.split(" ")[1];
-  const decoded = jwt.verify(token, env.jwtSecret);
+  let decoded;
+  try {
+    decoded = jwt.verify(token, env.jwtSecret);
+  } catch (error) {
+    if (error.name === "TokenExpiredError") {
+      throw new AppError("Session expired. Please log in again.", 401);
+    }
+    throw new AppError("Invalid authentication token. Please log in again.", 401);
+  }
+
   const user = await User.findById(decoded.id);
 
   if (!user) {
