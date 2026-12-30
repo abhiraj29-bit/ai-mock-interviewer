@@ -1,3 +1,28 @@
+const CPP_STANDARD_HEADERS = [
+  "<vector>",
+  "<string>",
+  "<algorithm>",
+  "<unordered_map>",
+  "<unordered_set>",
+  "<map>",
+  "<set>",
+  "<stack>",
+  "<queue>",
+  "<deque>",
+  "<cmath>",
+  "<climits>",
+  "<numeric>",
+  "<sstream>",
+];
+
+const ensureCppHeaders = (driverTemplate, sourceCode) => {
+  const combined = `${driverTemplate}\n${sourceCode}`;
+  const missingIncludes = CPP_STANDARD_HEADERS.filter((header) => !combined.includes(header)).map(
+    (header) => `#include ${header}`
+  );
+  return missingIncludes.length ? `${missingIncludes.join("\n")}\n` : "";
+};
+
 /**
  * Wraps user solution code with driver / harness code if provided.
  *
@@ -21,15 +46,18 @@ const wrapWithDriver = (sourceCode, language, driverTemplate) => {
     return sourceCode;
   }
 
+  const injectedSource =
+    language === "cpp" ? `${ensureCppHeaders(driverTemplate, sourceCode)}${sourceCode}` : sourceCode;
+
   if (driverTemplate.includes("// USER_CODE_HERE")) {
-    return driverTemplate.replace("// USER_CODE_HERE", sourceCode);
+    return driverTemplate.replace("// USER_CODE_HERE", injectedSource);
   }
 
   if (driverTemplate.includes("# USER_CODE_HERE")) {
-    return driverTemplate.replace("# USER_CODE_HERE", sourceCode);
+    return driverTemplate.replace("# USER_CODE_HERE", injectedSource);
   }
 
-  return `${sourceCode}\n\n${driverTemplate}`;
+  return `${injectedSource}\n\n${driverTemplate}`;
 };
 
 module.exports = { wrapWithDriver };

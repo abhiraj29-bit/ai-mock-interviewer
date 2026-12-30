@@ -5,11 +5,25 @@ import Layout from "../components/Layout";
 import { useAuth } from "../context/AuthContext";
 import { registerUser } from "../services/authService";
 
+const getAuthErrorMessage = (err, fallback) => {
+  if (err.response?.data?.message) {
+    return err.response.data.message;
+  }
+  if (!err.response) {
+    return "Cannot reach the server. Ensure the backend is running (or wait ~30s if waking up on Render) and try again.";
+  }
+  if (err.response.status >= 500) {
+    return "Server error while registering. Please try again in a moment.";
+  }
+  return fallback;
+};
+
 const RegisterPage = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (event) => {
     setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
@@ -18,13 +32,16 @@ const RegisterPage = () => {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    setLoading(true);
 
     try {
       const data = await registerUser(form);
       login({ token: data.token, user: data.user });
       navigate("/dashboard", { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || "Registration failed.");
+      setError(getAuthErrorMessage(err, "Registration failed."));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -38,7 +55,8 @@ const RegisterPage = () => {
             form={form}
             onChange={handleChange}
             onSubmit={handleSubmit}
-            buttonText="Register"
+            buttonText={loading ? "Creating account..." : "Register"}
+            loading={loading}
             footer={
               <>
                 Already have an account?{" "}

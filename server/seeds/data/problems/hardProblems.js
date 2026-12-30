@@ -545,7 +545,7 @@ const hardProblems = [
       "javascript": "/**\n * @param {number} n\n * @return {number}\n */\nvar totalNQueens = function(n) {\n    \n};"
     },
     "driverCode": {
-      "cpp": "#include <iostream>\nusing namespace std;\n\n// USER_CODE_HERE\n\nint main() {\n    int n;\n    if (!(cin >> n)) return 0;\n    Solution sol;\n    cout << sol.totalNQueens(n) << \"\\n\";\n    return 0;\n}",
+      "cpp": "#include <iostream>\n#include <vector>\nusing namespace std;\n\n// USER_CODE_HERE\n\nint main() {\n    int n;\n    if (!(cin >> n)) return 0;\n    Solution sol;\n    cout << sol.totalNQueens(n) << \"\\n\";\n    return 0;\n}",
       "java": "import java.util.*;\n\n// USER_CODE_HERE\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt();\n        Solution sol = new Solution();\n        System.out.println(sol.totalNQueens(n));\n    }\n}",
       "python": "import sys\n\n# USER_CODE_HERE\n\nif __name__ == '__main__':\n    data = sys.stdin.read().split()\n    if data:\n        n = int(data[0])\n        sol = Solution()\n        print(sol.totalNQueens(n))\n",
       "javascript": "const fs = require('fs');\n\n// USER_CODE_HERE\n\nconst input = fs.readFileSync(0, 'utf-8').trim().split(/\\s+/);\nif (input.length && input[0] !== '') {\n    console.log(totalNQueens(parseInt(input[0], 10)));\n}"

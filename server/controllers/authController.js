@@ -25,7 +25,9 @@ const register = catchAsync(async (req, res) => {// handles regisration/sign up
     throw new AppError("Password must be at least 6 characters long.", 400);
   } // if password's length < 6 then throw error 
 
-  const existingUser = await User.findOne({ email: email.toLowerCase() });
+  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+
+  const existingUser = await User.findOne({ email: normalizedEmail });
   if (existingUser) {
     throw new AppError("A user with this email already exists.", 409);
   } // means if user with this email already exists => conflict(409) .
@@ -33,7 +35,7 @@ const register = catchAsync(async (req, res) => {// handles regisration/sign up
   const hashedPassword = await bcrypt.hash(password, 10);//hash the password sent by the user 
   const user = await User.create({
     name,
-    email,
+    email: normalizedEmail,
     password: hashedPassword,
   }); // send the data to the database according to this schema 
 
@@ -60,11 +62,11 @@ const login = catchAsync(async (req, res) => {
     throw new AppError("Email and password are required.", 400);
   }
 
-  const user = await User.findOne({ email: email.toLowerCase() }).select("+password");
+  const user = await User.findOne({ email: email.trim().toLowerCase() }).select("+password");
 
   if (!user) {
     throw new AppError("Invalid email or password.", 401);
-  }
+  } 
 
   const isMatch = await bcrypt.compare(password, user.password);// compare the bcrypt password
   // and return true if it matches with the one in database 

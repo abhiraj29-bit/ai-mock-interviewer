@@ -5,12 +5,26 @@ import Layout from "../components/Layout";
 import { useAuth } from "../context/AuthContext";
 import { loginUser } from "../services/authService";
 
+const getAuthErrorMessage = (err, fallback) => {
+  if (err.response?.data?.message) {
+    return err.response.data.message;
+  }
+  if (!err.response) {
+    return "Cannot reach the server. Ensure the backend is running (or wait ~30s if waking up on Render) and try again.";
+  }
+  if (err.response.status >= 500) {
+    return "Server error while signing in. Please try again in a moment.";
+  }
+  return fallback;
+};
+
 const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (event) => {
     setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
@@ -19,13 +33,16 @@ const LoginPage = () => {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    setLoading(true);
 
     try {
       const data = await loginUser(form);
       login({ token: data.token, user: data.user });
       navigate(location.state?.from?.pathname || "/dashboard", { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || "Login failed.");
+      setError(getAuthErrorMessage(err, "Login failed."));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -39,7 +56,8 @@ const LoginPage = () => {
             form={form}
             onChange={handleChange}
             onSubmit={handleSubmit}
-            buttonText="Login"
+            buttonText={loading ? "Logging in..." : "Login"}
+            loading={loading}
             footer={
               <>
                 Don&apos;t have an account?{" "}

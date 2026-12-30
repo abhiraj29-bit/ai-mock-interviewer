@@ -1,4 +1,4 @@
-const AuthForm = ({ title, subtitle, form, onChange, onSubmit, buttonText, footer }) => (
+const AuthForm = ({ title, subtitle, form, onChange, onSubmit, buttonText, loading = false, footer }) => (
   <div className="mx-auto max-w-md card-surface p-8">
     <h1 className="text-3xl font-bold text-white">{title}</h1>
     <p className="mt-2 text-sm text-slate-400">{subtitle}</p>
@@ -10,6 +10,7 @@ const AuthForm = ({ title, subtitle, form, onChange, onSubmit, buttonText, foote
           placeholder="Full name"
           value={form.name}
           onChange={onChange}
+          disabled={loading}
         />
       )}
       <input
@@ -19,6 +20,7 @@ const AuthForm = ({ title, subtitle, form, onChange, onSubmit, buttonText, foote
         placeholder="Email address"
         value={form.email}
         onChange={onChange}
+        disabled={loading}
       />
       <input
         className="input-field"
@@ -27,8 +29,9 @@ const AuthForm = ({ title, subtitle, form, onChange, onSubmit, buttonText, foote
         placeholder="Password"
         value={form.password}
         onChange={onChange}
+        disabled={loading}
       />
-      <button type="submit" className="button-primary w-full">
+      <button type="submit" className="button-primary w-full" disabled={loading}>
         {buttonText}
       </button>
     </form>

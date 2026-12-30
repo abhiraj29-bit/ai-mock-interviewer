@@ -10,9 +10,24 @@ required.forEach((key) => {
   }
 });
 
+const isHostedEnvironment = () =>
+  process.env.NODE_ENV === "production" ||
+  Boolean(
+    process.env.RENDER ||
+      process.env.RENDER_EXTERNAL_URL ||
+      process.env.RAILWAY_ENVIRONMENT ||
+      process.env.FLY_APP_NAME ||
+      process.env.DYNO
+  );
+
 const resolveJudge0Url = () => {
-  if (process.env.JUDGE0_URL) {
-    return process.env.JUDGE0_URL.replace(/\/+$/, "");
+  const isHosted = isHostedEnvironment();
+  const explicitUrl = (process.env.JUDGE0_URL || "").replace(/\/+$/, "");
+
+  if (explicitUrl) {
+    if (!isHosted || !/127\.0\.0\.1|localhost/i.test(explicitUrl)) {
+      return explicitUrl;
+    }
   }
 
   const rapidKey = process.env.JUDGE0_RAPIDAPI_KEY || process.env.JUDGE0_API_KEY || "";
@@ -23,9 +38,7 @@ const resolveJudge0Url = () => {
     }
   }
 
-  return process.env.NODE_ENV === "production"
-    ? "https://ce.judge0.com"
-    : "http://127.0.0.1:2358";
+  return isHosted ? "https://ce.judge0.com" : "http://127.0.0.1:2358";
 };
 
 const env = {

@@ -3,9 +3,15 @@ import { STORAGE_KEY } from "../context/AuthContext";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:5001/api",
+  timeout: 60000,
 });
 
 api.interceptors.request.use((config) => {
+  const url = config.url || "";
+  if (url.startsWith("/auth/login") || url.startsWith("/auth/register")) {
+    return config;
+  }
+
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (!stored) {

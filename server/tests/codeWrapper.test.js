@@ -41,4 +41,13 @@ describe("Code Wrapper", () => {
     const result = wrapWithDriver(fullJava, "java", driver);
     assert.equal(result, fullJava);
   });
+
+  it("injects standard C++ STL headers such as <vector> when missing from driver template", () => {
+    const userCode = "class Solution { public: int totalNQueens(int n) { vector<int> col(n); return 0; } };";
+    const driver = "#include <iostream>\nusing namespace std;\n// USER_CODE_HERE\nint main() { return 0; }";
+    const wrapped = wrapWithDriver(userCode, "cpp", driver);
+    assert.ok(wrapped.includes("#include <vector>"));
+    assert.ok(wrapped.includes("#include <unordered_map>"));
+    assert.ok(wrapped.includes(userCode));
+  });
 });
